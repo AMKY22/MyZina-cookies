@@ -2,6 +2,8 @@ import { createFileRoute, Link, notFound } from '@tanstack/react-router'
 import { useState } from 'react'
 import { PRODUCTS } from '../../data'
 import { UI, tr, useLang } from '../../i18n'
+import { BoxSection } from '../../components/ui'
+import { useSettings } from '../../useSettings'
 
 export const Route = createFileRoute('/products/$slug')({
   loader: ({ params }) => {
@@ -21,18 +23,15 @@ export const Route = createFileRoute('/products/$slug')({
   component: Page,
 })
 
-const CARTON_PHOTOS = [
-  'https://assets-2-prod.whop.com/public/uploads/2026-12-20/c09e0df9-7c52-4e05-957b-65e420089c79/image.webp',
-  'https://assets-2-prod.whop.com/public/uploads/2026-12-20/b23d204a-1ad3-4813-8eeb-982a6938e504/image.webp',
-  'https://assets-2-prod.whop.com/public/uploads/2026-12-20/4c08a013-f8f3-4059-8e17-0673a67a7005/image.webp',
-]
-
 function Page() {
   const p = Route.useLoaderData()
   const { lang } = useLang()
+  const { box, priceNote, cartons } = useSettings()
+  const shownCartons = cartons.map((c, i) => ({ ...c, n: i + 1 })).filter((c) => c.enabled && c.image)
   const [fmt, setFmt] = useState(2)
   const formats = UI.formats[lang]
   return (
+    <>
     <section className="mx-auto grid max-w-[1000px] items-center gap-10 px-5 py-14 md:grid-cols-2">
       <div className="rounded-[32px] bg-white p-6 shadow-[0_20px_44px_-26px_rgba(60,30,10,0.35)]">
         <img src={p.image} alt={tr(p.name, lang)} className="aspect-square w-full object-contain" />
@@ -52,7 +51,7 @@ function Page() {
             </button>
           ))}
         </div>
-        <p className="mt-4 text-sm text-[#6d4a36]">{tr(UI.priceNote, lang)}</p>
+        <p className="mt-4 text-sm text-[#6d4a36]">{tr(priceNote, lang)}</p>
         <Link
           to="/contact"
           search={{ produit: p.formName, quantite: ['1', '', '30'][fmt] }}
@@ -61,14 +60,16 @@ function Page() {
           {tr(UI.order, lang)}
         </Link>
         <p className="mt-4 text-sm text-[#6d4a36]">{tr(UI.guarantee, lang)}</p>
-        {fmt === 2 && (
+        {fmt === 2 && shownCartons.length > 0 && (
           <div className="mt-6 grid grid-cols-3 gap-2">
-            {CARTON_PHOTOS.map((src, i) => (
-              <img key={src} src={src} alt={`${tr(UI.boxTitle, lang)} ${i + 1}`} loading="lazy" className="aspect-square w-full rounded-2xl object-cover" />
+            {shownCartons.map((c) => (
+              <img key={c.n} src={c.image} alt={`${tr(UI.boxTitle, lang)} ${c.n}`} loading="lazy" className="aspect-square w-full rounded-2xl object-cover" />
             ))}
           </div>
         )}
       </div>
     </section>
+    {box.enabled && box.onProduct && <BoxSection />}
+    </>
   )
 }
