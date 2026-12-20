@@ -1,10 +1,16 @@
 import { UI, type L } from './i18n'
-import { EMAIL, PHONE, PRODUCTS } from './data'
+import { EMAIL, PHONE, PRODUCTS, type Product } from './data'
 
 export type SocialLink = { id: string; label: string; icon: string; iconUrl: string; url: string; enabled: boolean }
 export type Photo = { enabled: boolean; image: string }
 // Everything that can be changed for one cookie: its photos, and its own box.
+export type Badge = { enabled: boolean; text: L; bg: string; color: string }
+export type Zone = { name: string; price: number }
 export type ProductMedia = {
+  price: number // one cookie, in DA
+  cartonPrice: number // carton of 30, in DA
+  discount: { enabled: boolean; percent: number } // taken off at checkout, the shown price does not change
+  badge: Badge
   photos: Photo[]
   box: { enabled: boolean; onHome: boolean; title: L; text: L; photos: Photo[] }
 }
@@ -17,6 +23,7 @@ export type Settings = {
   priceNote: L
   social: SocialLink[]
   items: Record<string, ProductMedia>
+  delivery: { freeFrom: number; zones: Zone[] } // freeFrom: 0 = never free
   // The box shown on the "Fêtes & pros" page.
   events: { enabled: boolean; title: L; text: L; photos: Photo[] }
 }
@@ -40,8 +47,16 @@ const OLD_CARTONS = [
   'https://assets-2-prod.whop.com/public/uploads/2026-12-20/4c08a013-f8f3-4059-8e17-0673a67a7005/image.webp',
 ]
 
-function defaultMedia(name: L): ProductMedia {
+const DEFAULT_PRICES: Record<string, number> = { 'chunky-chocolat': 82, 'chunky-au-beurre': 120, 'chewy-cacao': 80 }
+
+function defaultMedia(p: Product): ProductMedia {
+  const name = p.name
+  const price = DEFAULT_PRICES[p.slug] ?? 0
   return {
+    price,
+    cartonPrice: price * 30,
+    discount: { enabled: false, percent: 6 },
+    badge: { enabled: false, text: { fr: '', ar: '' }, bg: '#e3a94a', color: '#1e0c07' },
     photos: [],
     box: {
       enabled: true,
@@ -64,13 +79,33 @@ export const DEFAULTS: Settings = {
     { id: 'tiktok', label: 'TikTok', icon: 'tiktok', iconUrl: '', url: 'https://www.tiktok.com/@myzinacookies', enabled: true },
     { id: 'facebook', label: 'Facebook', icon: 'facebook', iconUrl: '', url: '', enabled: false },
   ],
-  items: Object.fromEntries(PRODUCTS.map((p) => [p.slug, defaultMedia(p.name)])),
+  items: Object.fromEntries(PRODUCTS.map((p) => [p.slug, defaultMedia(p)])),
+  delivery: {
+    freeFrom: 0,
+    zones: [
+      { name: 'Bir Mourad Rais', price: 600 },
+      { name: 'Kouba', price: 600 },
+      { name: 'Bir Khadem', price: 600 },
+      { name: 'Said Hamdine', price: 600 },
+      { name: 'Ruisseau', price: 600 },
+      { name: "Le reste de la ville d'Alger", price: 750 },
+    ],
+  },
   events: { enabled: true, title: UI.boxTitle, text: UI.boxSub, photos: [{ enabled: true, image: '/photos/box-30.webp' }] },
 }
 
 const str = (v: unknown, d: string, max = 300) => (typeof v === 'string' ? v.slice(0, max) : d)
 const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d)
 const lstr = (v: any, d: L, max = 300): L => ({ fr: str(v?.fr, d.fr, max), ar: str(v?.ar, d.ar, max) })
+const num = (v: unknown, d: number, max = 1_000_000) => {
+  const n = Number(v)
+  return Number.isFinite(n) ? Math.min(max, Math.max(0, Math.round(n))) : d
+}
+const pct = (v: unknown, d: number) => {
+  const n = Number(v)
+  return Number.isFinite(n) ? Math.min(90, Math.max(0, Math.round(n * 10) / 10)) : d
+}
+const hex = (v: unknown, d: string) => (typeof v === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim()) ? v.trim() : d)
 const safeUrl = (v: unknown) => {
   const s = str(v, '', 500).trim()
   return /^(https?:\/\/|tel:|mailto:)/i.test(s) ? s : ''
@@ -101,7 +136,7 @@ export function sanitize(raw: unknown): Settings {
       : d
   const items: Record<string, ProductMedia> = {}
   for (const p of PRODUCTS) {
-    const d = defaultMedia(p.name)
+    const d = defaultMedia(p)
     const it = r.items?.[p.slug] ?? {}
     const bx = it.box ?? {}
     if (old) {
@@ -116,7 +151,13 @@ export function sanitize(raw: unknown): Settings {
         d.box.onHome = false
       }
     }
+    const dc = it.discount ?? {}
+    const bd = it.badge ?? {}
     items[p.slug] = {
+      price: num(it.price, d.price),
+      cartonPrice: num(it.cartonPrice, d.cartonPrice),
+      discount: { enabled: bool(dc.enabled, d.discount.enabled), percent: pct(dc.percent, d.discount.percent) },
+      badge: { enabled: bool(bd.enabled, d.badge.enabled), text: lstr(bd.text, d.badge.text, 24), bg: hex(bd.bg, d.badge.bg), color: hex(bd.color, d.badge.color) },
       photos: photos(it.photos, d.photos),
       box: {
         enabled: bool(bx.enabled, d.box.enabled),
@@ -135,6 +176,15 @@ export function sanitize(raw: unknown): Settings {
     priceNote: lstr(r.priceNote, DEFAULTS.priceNote),
     social,
     items,
+    delivery: {
+      freeFrom: num(r.delivery?.freeFrom, DEFAULTS.delivery.freeFrom),
+      zones: Array.isArray(r.delivery?.zones)
+        ? r.delivery.zones
+            .slice(0, 80)
+            .map((z: any) => ({ name: str(z?.name, '', 80).trim(), price: num(z?.price, 0) }))
+            .filter((z: Zone) => z.name)
+        : DEFAULTS.delivery.zones,
+    },
     events: {
       enabled: bool(r.events?.enabled, DEFAULTS.events.enabled),
       title: lstr(r.events?.title, DEFAULTS.events.title, 120),

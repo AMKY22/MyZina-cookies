@@ -177,6 +177,32 @@ function PhotoList({ label, hint, list, onChange, pw }: { label: string; hint: s
   )
 }
 
+function NumField({ label, value, onChange, hint, step }: { label: string; value: number; onChange: (v: number) => void; hint?: string; step?: number }) {
+  return (
+    <label className="mt-3 block text-sm font-semibold">
+      {label}
+      <input type="number" min={0} step={step ?? 1} value={Number.isFinite(value) ? value : 0} onChange={(e) => onChange(Number(e.target.value))} dir="ltr" className={box} />
+      {hint && <span className="mt-1 block text-xs font-normal text-[#6d4a36]">{hint}</span>}
+    </label>
+  )
+}
+
+// A colour: pick it, or type the hex code (like #E4A64A).
+function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const ok = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)
+  const six = ok && value.length === 4 ? '#' + value.slice(1).split('').map((c) => c + c).join('') : ok ? value : '#000000'
+  return (
+    <div className="mt-3 text-sm font-semibold">
+      {label}
+      <div className="mt-1 flex items-center gap-2">
+        <input type="color" value={six} onChange={(e) => onChange(e.target.value)} className="h-10 w-12 cursor-pointer rounded-lg border border-[#d9bf98]/70 bg-white p-1" />
+        <input value={value} onChange={(e) => onChange(e.target.value)} dir="ltr" placeholder="#E4A64A" className={`${box} !mt-0 w-32 ${ok ? '' : 'border-red-500'}`} />
+      </div>
+      {!ok && <span className="mt-1 block text-xs font-normal text-red-700">Use a hex code like #E4A64A. If you save it like this, the default colour is used instead.</span>}
+    </div>
+  )
+}
+
 function Pair({ label, value, onChange, area }: { label: string; value: L; onChange: (v: L) => void; area?: boolean }) {
   return (
     <div className="grid gap-x-4 sm:grid-cols-2">
@@ -298,6 +324,31 @@ function Admin() {
           <div key={p.slug} className={card}>
             <h2 className={h2}>{tr(p.name, 'fr')}</h2>
 
+            <div className="mt-4 rounded-2xl bg-white/60 p-4">
+              <h3 className="font-display text-xl font-semibold">Prices and discount</h3>
+              <div className="grid gap-x-4 sm:grid-cols-2">
+                <NumField label="Price of one cookie (DA)" value={it.price} onChange={(v) => edit((d) => void (d.items[p.slug].price = v))} />
+                <NumField label="Price of the carton of 30 (DA)" value={it.cartonPrice} onChange={(v) => edit((d) => void (d.items[p.slug].cartonPrice = v))} hint="Normal price would be 30 x the cookie price." />
+              </div>
+              <Toggle label="Discount at checkout (the price shown on the site does not change)" value={it.discount.enabled} onChange={(v) => edit((d) => void (d.items[p.slug].discount.enabled = v))} />
+              <NumField label="Discount (%)" step={0.5} value={it.discount.percent} onChange={(v) => edit((d) => void (d.items[p.slug].discount.percent = v))} hint="Taken off this cookie (and its carton) in the order summary. A '-6%' badge shows automatically while the discount is on." />
+
+              <Toggle label="Show a custom badge (even without a discount, like New)" value={it.badge.enabled} onChange={(v) => edit((d) => void (d.items[p.slug].badge.enabled = v))} />
+              <Pair label="Badge text" value={it.badge.text} onChange={(v) => edit((d) => void (d.items[p.slug].badge.text = v))} />
+              <p className="mt-1 text-xs text-[#6d4a36]">Leave the text empty to use the automatic "-{it.discount.percent}%" while the discount is on.</p>
+              <div className="grid gap-x-4 sm:grid-cols-2">
+                <ColorField label="Badge background" value={it.badge.bg} onChange={(v) => edit((d) => void (d.items[p.slug].badge.bg = v))} />
+                <ColorField label="Badge text colour" value={it.badge.color} onChange={(v) => edit((d) => void (d.items[p.slug].badge.color = v))} />
+              </div>
+              <p className="mt-3 text-sm">
+                Preview:{' '}
+                <span style={{ backgroundColor: it.badge.bg, color: it.badge.color }} className="inline-block rounded-full px-3 py-1 text-xs font-bold">
+                  {it.badge.text.fr.trim() || (it.discount.enabled ? `-${it.discount.percent}%` : 'New')}
+                </span>
+                {!(it.badge.enabled || it.discount.enabled) && <span className="ml-2 text-xs text-[#6d4a36]">(hidden on the site while both switches are off)</span>}
+              </p>
+            </div>
+
             <PhotoList
               label="Cookie photos"
               hint="Shown under the order button on this cookie's page. With more than 3, visitors can swipe."
@@ -325,6 +376,25 @@ function Admin() {
           </div>
         )
       })}
+
+      <div className={card}>
+        <h2 className={h2}>Delivery</h2>
+        <NumField label="Free delivery from (DA)" value={s.delivery.freeFrom} onChange={(v) => edit((d) => void (d.delivery.freeFrom = v))} hint="Counted after discounts. 0 = delivery is never free." />
+        <p className="mt-5 text-sm font-semibold">Delivery zones</p>
+        <p className="text-xs text-[#6d4a36]">Customers choose one when they order. An "other city / wilaya, price to confirm" choice is always added at the end.</p>
+        {s.delivery.zones.map((z, i) => (
+          <div key={i} className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-white p-2">
+            <input value={z.name} onChange={(e) => edit((d) => void (d.delivery.zones[i].name = e.target.value))} placeholder="Zone name" className={`${box} !mt-0 min-w-[10rem] flex-1`} />
+            <input type="number" min={0} value={z.price} onChange={(e) => edit((d) => void (d.delivery.zones[i].price = Number(e.target.value)))} dir="ltr" className={`${box} !mt-0 w-28`} aria-label="Price in DA" />
+            <span className="text-sm">DA</span>
+            <button type="button" disabled={i === 0} onClick={() => edit((d) => void ([d.delivery.zones[i - 1], d.delivery.zones[i]] = [d.delivery.zones[i], d.delivery.zones[i - 1]]))} className="h-9 w-9 rounded-full border border-[#2b110a]/20 disabled:opacity-30" aria-label="Move earlier">↑</button>
+            <button type="button" disabled={i === s.delivery.zones.length - 1} onClick={() => edit((d) => void ([d.delivery.zones[i + 1], d.delivery.zones[i]] = [d.delivery.zones[i], d.delivery.zones[i + 1]]))} className="h-9 w-9 rounded-full border border-[#2b110a]/20 disabled:opacity-30" aria-label="Move later">↓</button>
+            <button type="button" onClick={() => edit((d) => void d.delivery.zones.splice(i, 1))} className="font-semibold text-red-700">Remove</button>
+          </div>
+        ))}
+        <button type="button" onClick={() => edit((d) => void d.delivery.zones.push({ name: '', price: 600 }))} className="mt-3 rounded-full bg-[#2b110a] px-5 py-2.5 text-sm font-semibold text-[#fff8ec]">+ Add a zone</button>
+        <p className="mt-3 text-xs text-[#6d4a36]">Zones with an empty name are dropped when you save.</p>
+      </div>
 
       <div className={card}>
         <h2 className={h2}>"Fêtes &amp; pros" page: box</h2>

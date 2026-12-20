@@ -48,7 +48,7 @@ function Home() {
             <ProductCard key={p.slug} p={p} />
           ))}
         </div>
-        <p className="mt-8 text-center text-sm text-[#6d4a36]">{tr(s.priceNote, lang)}</p>
+        {!Object.values(s.items).some((i) => i.price > 0) && <p className="mt-8 text-center text-sm text-[#6d4a36]">{tr(s.priceNote, lang)}</p>}
       </section>
 
       <HomeBoxes />

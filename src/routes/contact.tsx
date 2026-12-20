@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { UI, tr, useLang } from '../i18n'
 import { PRODUCTS } from '../data'
 import { useSettings } from '../useSettings'
+import { da, productTotal } from '../pricing'
 
 export const Route = createFileRoute('/contact')({
   validateSearch: (s: Record<string, unknown>) => {
@@ -20,9 +21,23 @@ const input = 'mt-2 w-full rounded-2xl border border-[#d9bf98]/70 bg-white px-4 
 
 function Page() {
   const { lang } = useLang()
-  const { phone: PHONE, email: EMAIL } = useSettings()
+  const { phone: PHONE, email: EMAIL, items, delivery } = useSettings()
   const sp = Route.useSearch()
   const [sent, setSent] = useState(false)
+  const [product, setProduct] = useState(sp.produit ?? PRODUCTS[0].formName)
+  const [qty, setQty] = useState(sp.quantite ?? '1')
+  const [zone, setZone] = useState(delivery.zones.length ? '0' : 'other')
+
+  // Order summary. The discount is per cookie, the delivery price depends on the zone.
+  const prod = PRODUCTS.find((x) => x.formName === product)
+  const it = prod ? items[prod.slug] : undefined
+  const n = Math.max(0, Math.floor(Number(qty) || 0))
+  const priced = it && (it.price > 0 || it.cartonPrice > 0) && n > 0
+  const t = priced ? productTotal(it, n) : null
+  const z = zone === 'other' ? null : delivery.zones[Number(zone)]
+  const free = t && delivery.freeFrom > 0 && t.after >= delivery.freeFrom
+  const fee = z ? (free ? 0 : z.price) : null
+  const total = t ? t.after + (fee ?? 0) : null
   const frWho = ['Particulier', 'Fête / événement', 'Supérette / commerce', 'Grossiste']
   const a = UI.addressLines[lang]
   const [err, setErr] = useState(false)
@@ -33,10 +48,18 @@ function Page() {
     setBusy(true)
     setErr(false)
     try {
+      const data = new FormData(form)
+      if (t && total !== null) {
+        data.append('zone_livraison', z ? z.name : 'Autre (tarif à confirmer)')
+        data.append('sous_total_DA', String(t.subtotal))
+        data.append('remise_DA', String(t.discount))
+        data.append('livraison_DA', fee === null ? 'à confirmer' : String(fee))
+        data.append('total_DA', `${total}${fee === null ? ' + livraison' : ''}`)
+      }
       const res = await fetch('https://formspree.io/f/xgaynopy', {
         method: 'POST',
         headers: { Accept: 'application/json' },
-        body: new FormData(form),
+        body: data,
       })
       if (!res.ok) throw new Error('failed')
       form.reset()
@@ -76,13 +99,28 @@ function Page() {
           </select>
         </label>
         <label className="text-sm font-semibold">{tr(UI.fProduct, lang)}
-          <select name="product" defaultValue={sp.produit ?? PRODUCTS[0].formName} className={input}>
+          <select name="product" value={product} onChange={(e) => setProduct(e.target.value)} className={input}>
             {PRODUCTS.map((p) => <option key={p.slug} value={p.formName}>{tr(p.name, lang)}</option>)}
             <option value="Tous">{tr(UI.all, lang)}</option>
           </select>
         </label>
-        <label className="text-sm font-semibold">{tr(UI.fQty, lang)}<input name="qty" type="number" min={1} defaultValue={sp.quantite ?? '1'} dir="ltr" className={input} /></label>
+        <label className="text-sm font-semibold">{tr(UI.fQty, lang)}<input name="qty" type="number" min={1} value={qty} onChange={(e) => setQty(e.target.value)} dir="ltr" className={input} /></label>
         <label className="text-sm font-semibold sm:col-span-2">{tr(UI.fAddr, lang)}<input name="addr" className={input} /></label>
+        <label className="text-sm font-semibold sm:col-span-2">{tr(UI.fZone, lang)}
+          <select value={zone} onChange={(e) => setZone(e.target.value)} className={input}>
+            {delivery.zones.map((x, i) => <option key={i} value={String(i)}>{x.name} - {da(x.price, lang)}</option>)}
+            <option value="other">{tr(UI.otherZone, lang)}</option>
+          </select>
+        </label>
+        {t && total !== null && (
+          <div className="rounded-3xl bg-[#f6e9d3] p-5 text-sm sm:col-span-2">
+            <div className="flex justify-between"><span>{tr(UI.sSubtotal, lang)}</span><span dir="ltr">{da(t.subtotal, lang)}</span></div>
+            {t.discount > 0 && <div className="mt-1 flex justify-between"><span>{tr(UI.sDiscount, lang)} (-{it!.discount.percent}%)</span><span dir="ltr">-{da(t.discount, lang)}</span></div>}
+            <div className="mt-1 flex justify-between"><span>{tr(UI.sDelivery, lang)}</span><span dir="ltr">{fee === null ? tr(UI.sConfirm, lang) : fee === 0 ? tr(UI.sFree, lang) : da(fee, lang)}</span></div>
+            <div className="mt-3 flex justify-between border-t border-[#d9bf98] pt-3 text-base font-semibold"><span>{tr(UI.sTotal, lang)}</span><span dir="ltr">{da(total, lang)}{fee === null ? ' +' : ''}</span></div>
+            <p className="mt-3 text-xs text-[#6d4a36]">{tr(UI.sNote, lang)}</p>
+          </div>
+        )}
         <label className="text-sm font-semibold sm:col-span-2">{tr(UI.fMsg, lang)}<textarea name="msg" rows={4} className={input} /></label>
         <button disabled={busy} className="rounded-full bg-[#e3a94a] px-6 py-4 font-semibold text-[#1e0c07] sm:col-span-2">{tr(UI.fSend, lang)}</button>
         {sent && <p className="rounded-2xl bg-[#f6e9d3] p-4 text-sm sm:col-span-2">{tr(UI.sent, lang)}</p>}

@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { Gallery } from '../../components/Gallery'
 import { PRODUCTS } from '../../data'
 import { UI, tr, useLang } from '../../i18n'
-import { BoxSection } from '../../components/ui'
+import { BoxSection, Badge } from '../../components/ui'
+import { da } from '../../pricing'
 import { useSettings } from '../../useSettings'
 
 export const Route = createFileRoute('/products/$slug')({
@@ -28,6 +29,7 @@ function Page() {
   const p = Route.useLoaderData()
   const { lang } = useLang()
   const { items, priceNote } = useSettings()
+  const it = items[p.slug]
   const photos = (items[p.slug]?.photos ?? []).filter((x) => x.enabled && x.image).map((x) => x.image)
   const [fmt, setFmt] = useState(2)
   const formats = UI.formats[lang]
@@ -38,6 +40,7 @@ function Page() {
         <img src={p.image} alt={tr(p.name, lang)} className="aspect-square w-full object-contain" />
       </div>
       <div>
+        <Badge p={p} className="mb-3" />
         <h1 className="font-display text-4xl font-semibold leading-tight md:text-5xl">{tr(p.name, lang)}</h1>
         <p className="mt-3 text-lg text-[#6d4a36]">{tr(p.short, lang)}</p>
         <p className="mt-8 text-sm font-semibold">{tr(UI.chooseFormat, lang)}</p>
@@ -52,7 +55,14 @@ function Page() {
             </button>
           ))}
         </div>
-        <p className="mt-4 text-sm text-[#6d4a36]">{tr(priceNote, lang)}</p>
+        {it && (fmt === 2 ? it.cartonPrice : it.price) > 0 ? (
+          <p className="mt-5 text-3xl font-semibold text-[#1e0c07]">
+            {da(fmt === 2 ? it.cartonPrice : it.price, lang)}{' '}
+            <span className="text-base font-normal text-[#6d4a36]">/ {tr(fmt === 2 ? UI.perCarton : UI.perPiece, lang)}</span>
+          </p>
+        ) : (
+          <p className="mt-4 text-sm text-[#6d4a36]">{tr(priceNote, lang)}</p>
+        )}
         <Link
           to="/contact"
           search={{ produit: p.formName, quantite: ['1', '', '30'][fmt] }}
