@@ -22,7 +22,7 @@ export const adminLogin = createServerFn({ method: 'POST' })
     const res = await check(data.password)
     if (res !== 'ok') return { ok: false as const, reason: res }
     const env = await getEnv()
-    return { ok: true as const, settings: await load(), kv: Boolean(env.SETTINGS), r2: Boolean(env.PHOTOS) }
+    return { ok: true as const, settings: await load(), kv: Boolean(env.SETTINGS) }
   })
 
 export const saveSettings = createServerFn({ method: 'POST' })

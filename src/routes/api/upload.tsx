@@ -27,7 +27,7 @@ export const Route = createFileRoute('/api/upload')({
         if (res !== 'ok') return json({ ok: false, reason: res }, res === 'wrong' ? 401 : 503)
 
         const env = await getEnv()
-        if (!env.PHOTOS) return json({ ok: false, reason: 'no-r2' }, 503)
+        if (!env.SETTINGS) return json({ ok: false, reason: 'no-kv' }, 503)
 
         const file = form.get('file')
         if (!(file instanceof File)) return json({ ok: false, reason: 'no-file' }, 400)
@@ -36,7 +36,7 @@ export const Route = createFileRoute('/api/upload')({
         if (file.size > MAX) return json({ ok: false, reason: 'too-big' }, 413)
 
         const key = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}.${ext}`
-        await env.PHOTOS.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } })
+        await env.SETTINGS.put(`photo:${key}`, await file.arrayBuffer())
         return json({ ok: true, url: `/media/${key}` })
       },
     },

@@ -11,9 +11,9 @@ export const Route = createFileRoute('/media/$')({
         const key = String((params as any)._splat ?? '')
         if (!KEY.test(key)) return new Response('Not found', { status: 404 })
         const env = await getEnv()
-        const obj = env.PHOTOS ? await env.PHOTOS.get(key) : null
+        const obj: ArrayBuffer | null = env.SETTINGS ? await env.SETTINGS.get(`photo:${key}`, 'arrayBuffer') : null
         if (!obj) return new Response('Not found', { status: 404 })
-        return new Response(obj.body, {
+        return new Response(obj, {
           headers: {
             'content-type': MIME[key.split('.')[1]],
             // each upload gets a brand-new name, so it can be cached forever

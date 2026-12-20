@@ -53,7 +53,7 @@ async function shrink(file: File): Promise<Blob> {
 }
 
 const UP_ERR: Record<string, string> = {
-  'no-r2': 'Photo storage is not connected yet (the PHOTOS bucket is missing in Cloudflare, see the instructions).',
+  'no-kv': 'Storage is not connected yet. The SETTINGS storage is missing in Cloudflare.',
   wrong: 'Wrong password.',
   'not-configured': 'The admin password is not set up yet.',
   'bad-type': 'Please choose a JPG, PNG, WEBP or GIF photo.',
@@ -149,7 +149,6 @@ function Admin() {
       if (r.ok) {
         setS(r.settings)
         if (!r.kv) setMsg({ ok: false, text: fail('no-kv') })
-        else if (!r.r2) setMsg({ ok: false, text: UP_ERR['no-r2'] })
       } else setMsg({ ok: false, text: fail(r.reason) })
     } catch {
       setMsg({ ok: false, text: 'Something went wrong. Try again.' })
