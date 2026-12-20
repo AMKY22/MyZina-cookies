@@ -2,7 +2,8 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { UI, tr, useLang } from '../i18n'
 import { PRODUCTS } from '../data'
-import { Kicker, ProductCard } from '../components/ui'
+import { BoxSection, Kicker, ProductCard } from '../components/ui'
+import { useSettings } from '../useSettings'
 
 export const Route = createFileRoute('/')({
   head: () => ({ meta: [{ title: 'MyZina | Cookies fourrés au chocolat' }] }),
@@ -11,6 +12,7 @@ export const Route = createFileRoute('/')({
 
 function Home() {
   const { lang } = useLang()
+  const s = useSettings()
   const [open, setOpen] = useState<number | null>(null)
   return (
     <>
@@ -18,8 +20,8 @@ function Home() {
         <div className="mx-auto grid max-w-[1160px] items-center gap-8 px-5 py-14 md:grid-cols-[0.9fr_1.1fr] md:py-20">
           <div>
             <Kicker>MYZINA</Kicker>
-            <h1 className="font-display mt-4 text-5xl font-semibold leading-[1.05] text-[#1e0c07] md:text-6xl">{tr(UI.heroTitle, lang)}</h1>
-            <p className="mt-5 text-lg text-[#6d4a36]">{tr(UI.heroSub, lang)}</p>
+            <h1 className="font-display mt-4 text-5xl font-semibold leading-[1.05] text-[#1e0c07] md:text-6xl">{tr(s.heroTitle, lang)}</h1>
+            <p className="mt-5 text-lg text-[#6d4a36]">{tr(s.heroSub, lang)}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/contact" className="rounded-full bg-[#2b110a] px-7 py-4 text-sm font-semibold text-[#fff8ec] transition hover:bg-[#4a2114]">
                 {tr(UI.order, lang)}
@@ -46,8 +48,10 @@ function Home() {
             <ProductCard key={p.slug} p={p} />
           ))}
         </div>
-        <p className="mt-8 text-center text-sm text-[#6d4a36]">{tr(UI.priceNote, lang)}</p>
+        <p className="mt-8 text-center text-sm text-[#6d4a36]">{tr(s.priceNote, lang)}</p>
       </section>
+
+      {s.box.enabled && s.box.onHome && <BoxSection />}
 
       <section className="bg-[#f6e9d3]">
         <div className="mx-auto max-w-[1160px] px-5 py-20">

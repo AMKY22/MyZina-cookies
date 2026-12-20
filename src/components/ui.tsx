@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { Product } from '../data'
 import { UI, tr, useLang } from '../i18n'
+import { useSettings } from '../useSettings'
 
 export const Kicker = ({ children }: { children: React.ReactNode }) => (
   <p className="text-xs font-semibold tracking-[0.18em] text-[#e3a94a]">{children}</p>
@@ -36,5 +37,24 @@ export function ProductCard({ p }: { p: Product }) {
         </Link>
       </div>
     </div>
+  )
+}
+
+export function BoxSection() {
+  const { lang } = useLang()
+  const { box } = useSettings()
+  return (
+    <section className="bg-white">
+      <div className="mx-auto grid max-w-[1160px] items-center gap-10 px-5 py-20 md:grid-cols-2">
+        <img src={box.image} alt={tr(box.title, lang)} loading="lazy" className="w-full rounded-[28px] object-cover shadow-[0_20px_44px_-26px_rgba(60,30,10,0.35)]" />
+        <div>
+          <h2 className="font-display text-4xl font-semibold md:text-5xl">{tr(box.title, lang)}</h2>
+          <p className="mt-4 text-lg text-[#6d4a36]">{tr(box.text, lang)}</p>
+          <Link to="/contact" search={{ quantite: '30' }} className="mt-8 inline-block rounded-full bg-[#2b110a] px-7 py-4 text-sm font-semibold text-[#fff8ec] transition hover:bg-[#4a2114]">
+            {tr(UI.order, lang)}
+          </Link>
+        </div>
+      </div>
+    </section>
   )
 }

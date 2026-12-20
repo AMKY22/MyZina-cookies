@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { UI, useLang, tr } from '../i18n'
-import { EMAIL, PHONE } from '../data'
+import { useSettings } from '../useSettings'
+import { ICONS } from '../settings'
 
 export function Header() {
   const { lang, setLang } = useLang()
@@ -62,6 +63,7 @@ const Icon = ({ d }: { d: string }) => (
 
 export function CallBar() {
   const { lang } = useLang()
+  const { phone: PHONE } = useSettings()
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 flex gap-2 border-t border-white/10 bg-[#1e0c07]/95 p-3 backdrop-blur sm:hidden">
       <a href={`tel:${PHONE.replace(/\s/g, '')}`} className="flex-1 rounded-full border border-white/25 py-3 text-center text-sm font-semibold text-[#fff8ec]">
@@ -76,6 +78,7 @@ export function CallBar() {
 
 export function Footer() {
   const { lang } = useLang()
+  const { phone: PHONE, email: EMAIL, social } = useSettings()
   const a = UI.addressLines[lang]
   return (
     <footer className="bg-[#1e0c07] text-[#fff8ec]">
@@ -97,13 +100,16 @@ export function Footer() {
             {a[1]}
           </p>
         </div>
-        <div className="flex gap-3">
-          <a href="https://www.instagram.com/myzinacookies" target="_blank" rel="noreferrer" aria-label="Instagram" className="grid h-11 w-11 place-items-center rounded-full border border-white/20">
-            <Icon d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm5 5.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM17.5 6.5h.01" />
-          </a>
-          <a href="https://www.tiktok.com/@myzinacookies" target="_blank" rel="noreferrer" aria-label="TikTok" className="grid h-11 w-11 place-items-center rounded-full border border-white/20">
-            <Icon d="M9 12a4 4 0 1 0 4 4V3c.5 2.5 2.200 4 5 4" />
-          </a>
+        <div className="flex flex-wrap justify-center gap-3">
+          {social.filter((l) => l.enabled && l.url).map((l) => (
+            <a key={l.id} href={l.url} target="_blank" rel="noreferrer" aria-label={l.label} className="grid h-11 w-11 place-items-center rounded-full border border-white/20">
+              {l.icon === 'custom' && l.iconUrl ? (
+                <img src={l.iconUrl} alt="" className="h-4 w-4 object-contain" />
+              ) : (
+                <Icon d={(ICONS[l.icon] ?? ICONS.link).d} />
+              )}
+            </a>
+          ))}
         </div>
         <nav className="mt-2 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
           <Link to="/collections/cookies">{tr(UI.cookies, lang)}</Link>

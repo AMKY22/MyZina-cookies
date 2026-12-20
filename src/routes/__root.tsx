@@ -2,8 +2,11 @@ import { HeadContent, Scripts, Outlet, createRootRoute } from '@tanstack/react-r
 import appCss from '../styles.css?url'
 import { LangProvider } from '../i18n'
 import { Header, Footer, CallBar } from '../components/Layout'
+import { getSettings } from '../server/cms'
 
 export const Route = createRootRoute({
+  loader: () => getSettings(),
+  staleTime: 60_000,
   head: () => ({
     meta: [
       { charSet: 'utf-8' },

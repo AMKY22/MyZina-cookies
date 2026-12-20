@@ -1,7 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { UI, tr, useLang } from '../i18n'
-import { EMAIL, PHONE, PRODUCTS } from '../data'
+import { PRODUCTS } from '../data'
+import { useSettings } from '../useSettings'
 
 export const Route = createFileRoute('/contact')({
   validateSearch: (s: Record<string, unknown>) => {
@@ -19,6 +20,7 @@ const input = 'mt-2 w-full rounded-2xl border border-[#d9bf98]/70 bg-white px-4 
 
 function Page() {
   const { lang } = useLang()
+  const { phone: PHONE, email: EMAIL } = useSettings()
   const sp = Route.useSearch()
   const [sent, setSent] = useState(false)
   const frWho = ['Particulier', 'Fête / événement', 'Supérette / commerce', 'Grossiste']
@@ -31,7 +33,7 @@ function Page() {
     setBusy(true)
     setErr(false)
     try {
-      const res = await fetch('https://formspree.io/f/xdaywjej', {
+      const res = await fetch('https://formspree.io/f/xgaynopy', {
         method: 'POST',
         headers: { Accept: 'application/json' },
         body: new FormData(form),
