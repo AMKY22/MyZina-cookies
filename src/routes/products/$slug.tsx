@@ -1,5 +1,6 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router'
 import { useState } from 'react'
+import { Gallery } from '../../components/Gallery'
 import { PRODUCTS } from '../../data'
 import { UI, tr, useLang } from '../../i18n'
 import { BoxSection } from '../../components/ui'
@@ -26,8 +27,8 @@ export const Route = createFileRoute('/products/$slug')({
 function Page() {
   const p = Route.useLoaderData()
   const { lang } = useLang()
-  const { box, priceNote, cartons } = useSettings()
-  const shownCartons = cartons.map((c, i) => ({ ...c, n: i + 1 })).filter((c) => c.enabled && c.image)
+  const { items, priceNote } = useSettings()
+  const photos = (items[p.slug]?.photos ?? []).filter((x) => x.enabled && x.image).map((x) => x.image)
   const [fmt, setFmt] = useState(2)
   const formats = UI.formats[lang]
   return (
@@ -60,16 +61,10 @@ function Page() {
           {tr(UI.order, lang)}
         </Link>
         <p className="mt-4 text-sm text-[#6d4a36]">{tr(UI.guarantee, lang)}</p>
-        {fmt === 2 && shownCartons.length > 0 && (
-          <div className="mt-6 grid grid-cols-3 gap-2">
-            {shownCartons.map((c) => (
-              <img key={c.n} src={c.image} alt={`${tr(UI.boxTitle, lang)} ${c.n}`} loading="lazy" className="aspect-square w-full rounded-2xl object-cover" />
-            ))}
-          </div>
-        )}
+        <Gallery photos={photos} alt={tr(p.name, lang)} className="mt-6" />
       </div>
     </section>
-    {box.enabled && box.onProduct && <BoxSection />}
+    <BoxSection p={p} />
     </>
   )
 }

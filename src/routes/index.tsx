@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { UI, tr, useLang } from '../i18n'
 import { PRODUCTS } from '../data'
-import { BoxSection, Kicker, ProductCard } from '../components/ui'
+import { HomeBoxes, Kicker, ProductCard } from '../components/ui'
 import { useSettings } from '../useSettings'
 
 export const Route = createFileRoute('/')({
@@ -51,7 +51,7 @@ function Home() {
         <p className="mt-8 text-center text-sm text-[#6d4a36]">{tr(s.priceNote, lang)}</p>
       </section>
 
-      {s.box.enabled && s.box.onHome && <BoxSection />}
+      <HomeBoxes />
 
       <section className="bg-[#f6e9d3]">
         <div className="mx-auto max-w-[1160px] px-5 py-20">

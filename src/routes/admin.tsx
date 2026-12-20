@@ -2,7 +2,9 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { adminLogin, resetSettings, saveSettings } from '../server/cms'
 import type { L } from '../i18n'
-import { ICONS, type Settings } from '../settings'
+import { ICONS, MAX_PHOTOS, type Photo, type Settings } from '../settings'
+import { PRODUCTS } from '../data'
+import { tr } from '../i18n'
 
 export const Route = createFileRoute('/admin')({
   head: () => ({ meta: [{ title: 'Admin | MyZina' }, { name: 'robots', content: 'noindex,nofollow' }] }),
@@ -60,13 +62,10 @@ const UP_ERR: Record<string, string> = {
   'too-big': 'That photo is too big (max 4 MB).',
 }
 
-function ImageField({ label, value, onChange, pw, round }: { label: string; value: string; onChange: (v: string) => void; pw: string; round?: boolean }) {
-  const input = useRef<HTMLInputElement>(null)
-  const [up, setUp] = useState<{ busy?: boolean; err?: string }>({})
-
-  const pick = async (f: File | undefined) => {
-    if (!f) return
-    setUp({ busy: true })
+function useUpload(pw: string) {
+  const [st, setSt] = useState<{ busy?: boolean; err?: string }>({})
+  const upload = async (f: File): Promise<string | null> => {
+    setSt({ busy: true })
     try {
       const blob = await shrink(f)
       const fd = new FormData()
@@ -75,12 +74,26 @@ function ImageField({ label, value, onChange, pw, round }: { label: string; valu
       const r = await fetch('/api/upload', { method: 'POST', body: fd })
       const j: any = await r.json().catch(() => ({}))
       if (j.ok) {
-        onChange(j.url)
-        setUp({})
-      } else setUp({ err: UP_ERR[j.reason] ?? 'Upload failed. Try again.' })
+        setSt({})
+        return j.url as string
+      }
+      setSt({ err: UP_ERR[j.reason] ?? 'Upload failed. Try again.' })
     } catch {
-      setUp({ err: 'Upload failed. Check your connection and try again.' })
+      setSt({ err: 'Upload failed. Check your connection and try again.' })
     }
+    return null
+  }
+  return { st, upload }
+}
+
+function ImageField({ label, value, onChange, pw, round }: { label: string; value: string; onChange: (v: string) => void; pw: string; round?: boolean }) {
+  const input = useRef<HTMLInputElement>(null)
+  const { st: up, upload } = useUpload(pw)
+
+  const pick = async (f: File | undefined) => {
+    if (!f) return
+    const url = await upload(f)
+    if (url) onChange(url)
     if (input.current) input.current.value = ''
   }
 
@@ -106,6 +119,60 @@ function ImageField({ label, value, onChange, pw, round }: { label: string; valu
         <summary className="cursor-pointer">Or paste a link instead</summary>
         <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="/media/... or https://..." className={box} />
       </details>
+    </div>
+  )
+}
+
+// A list of photos: add several at once, switch each on/off, reorder, remove.
+function PhotoList({ label, hint, list, onChange, pw }: { label: string; hint: string; list: Photo[]; onChange: (l: Photo[]) => void; pw: string }) {
+  const input = useRef<HTMLInputElement>(null)
+  const { st, upload } = useUpload(pw)
+
+  const add = async (files: FileList | null) => {
+    if (!files) return
+    let next = [...list]
+    for (const f of Array.from(files)) {
+      if (next.length >= MAX_PHOTOS) break
+      const url = await upload(f)
+      if (!url) break
+      next = [...next, { enabled: true, image: url }]
+      onChange(next)
+    }
+    if (input.current) input.current.value = ''
+  }
+  const move = (i: number, d: number) => {
+    const next = [...list]
+    ;[next[i], next[i + d]] = [next[i + d], next[i]]
+    onChange(next)
+  }
+
+  return (
+    <div className="mt-4">
+      <p className="text-sm font-semibold">{label}</p>
+      <p className="text-xs text-[#6d4a36]">{hint}</p>
+      {list.length === 0 && <p className="mt-2 text-sm text-[#6d4a36]">No photos yet.</p>}
+      {list.map((ph, i) => (
+        <div key={ph.image + i} className="mt-2 flex flex-wrap items-center gap-3 rounded-xl bg-white p-2">
+          <img src={ph.image} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" />
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={ph.enabled} onChange={(e) => onChange(list.map((x, j) => (j === i ? { ...x, enabled: e.target.checked } : x)))} className="h-5 w-5 accent-[#2b110a]" />
+            Show
+          </label>
+          <div className="ml-auto flex items-center gap-1 text-sm">
+            <button type="button" disabled={i === 0} onClick={() => move(i, -1)} className="h-9 w-9 rounded-full border border-[#2b110a]/20 disabled:opacity-30" aria-label="Move earlier">↑</button>
+            <button type="button" disabled={i === list.length - 1} onClick={() => move(i, 1)} className="h-9 w-9 rounded-full border border-[#2b110a]/20 disabled:opacity-30" aria-label="Move later">↓</button>
+            <button type="button" onClick={() => onChange(list.filter((_, j) => j !== i))} className="ml-2 font-semibold text-red-700">Remove</button>
+          </div>
+        </div>
+      ))}
+      <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => add(e.target.files)} />
+      {list.length < MAX_PHOTOS && (
+        <button type="button" disabled={st.busy} onClick={() => input.current?.click()} className="mt-3 rounded-full bg-[#2b110a] px-5 py-2.5 text-sm font-semibold text-[#fff8ec] disabled:opacity-50">
+          {st.busy ? 'Uploading...' : '+ Add photos'}
+        </button>
+      )}
+      {st.err && <p className="mt-2 text-sm text-red-700">{st.err}</p>}
+      <p className="mt-1.5 text-xs text-[#6d4a36]">The first photo comes first on the website. After uploading, press Save at the bottom.</p>
     </div>
   )
 }
@@ -225,28 +292,49 @@ function Admin() {
         <Pair label="Note under the cookies (e.g. price / cash on delivery)" value={s.priceNote} onChange={(v) => edit((d) => void (d.priceNote = v))} />
       </div>
 
-      <div className={card}>
-        <h2 className={h2}>Box photo</h2>
-        <p className="mt-1 text-sm text-[#6d4a36]">Turn it off any time and it disappears from the website.</p>
-        <Toggle label="Show the box photo on the website" value={s.box.enabled} onChange={(v) => edit((d) => void (d.box.enabled = v))} />
-        <div className={s.box.enabled ? '' : 'pointer-events-none opacity-40'}>
-          <Toggle label="On the home page (under the cookies)" value={s.box.onHome} onChange={(v) => edit((d) => void (d.box.onHome = v))} />
-          <Toggle label="On every cookie page (at the bottom)" value={s.box.onProduct} onChange={(v) => edit((d) => void (d.box.onProduct = v))} />
-          <ImageField label="Box photo" value={s.box.image} pw={pw} onChange={(v) => edit((d) => void (d.box.image = v))} />
-          <Pair label="Title" value={s.box.title} onChange={(v) => edit((d) => void (d.box.title = v))} />
-          <Pair label="Text" value={s.box.text} onChange={(v) => edit((d) => void (d.box.text = v))} area />
-        </div>
-      </div>
+      {PRODUCTS.map((p) => {
+        const it = s.items[p.slug]
+        return (
+          <div key={p.slug} className={card}>
+            <h2 className={h2}>{tr(p.name, 'fr')}</h2>
+
+            <PhotoList
+              label="Cookie photos"
+              hint="Shown under the order button on this cookie's page. With more than 3, visitors can swipe."
+              list={it.photos}
+              pw={pw}
+              onChange={(l) => edit((d) => void (d.items[p.slug].photos = l))}
+            />
+
+            <div className="mt-8 rounded-2xl bg-white/60 p-4">
+              <h3 className="font-display text-xl font-semibold">Box of this cookie</h3>
+              <Toggle label="Show the box on this cookie's page (at the bottom)" value={it.box.enabled} onChange={(v) => edit((d) => void (d.items[p.slug].box.enabled = v))} />
+              <div className={it.box.enabled ? '' : 'pointer-events-none opacity-40'}>
+                <Toggle label="Also show it on the home page" value={it.box.onHome} onChange={(v) => edit((d) => void (d.items[p.slug].box.onHome = v))} />
+                <Pair label="Title" value={it.box.title} onChange={(v) => edit((d) => void (d.items[p.slug].box.title = v))} />
+                <Pair label="Text" value={it.box.text} onChange={(v) => edit((d) => void (d.items[p.slug].box.text = v))} area />
+                <PhotoList
+                  label="Box photos"
+                  hint="The big photo of the box. With more than one, visitors can swipe."
+                  list={it.box.photos}
+                  pw={pw}
+                  onChange={(l) => edit((d) => void (d.items[p.slug].box.photos = l))}
+                />
+              </div>
+            </div>
+          </div>
+        )
+      })}
 
       <div className={card}>
-        <h2 className={h2}>Carton photos (cookie pages)</h2>
-        <p className="mt-1 text-sm text-[#6d4a36]">The 3 small photos that appear on each cookie page when the box of 30 is chosen. Switch any of them off to hide it.</p>
-        {s.cartons.map((c, i) => (
-          <div key={i} className="mt-4 rounded-2xl bg-white p-4">
-            <ImageField label={`Carton photo ${i + 1}`} value={c.image} pw={pw} onChange={(v) => edit((d) => void (d.cartons[i].image = v))} />
-            <Toggle label="Show this photo" value={c.enabled} onChange={(v) => edit((d) => void (d.cartons[i].enabled = v))} />
-          </div>
-        ))}
+        <h2 className={h2}>"Fêtes &amp; pros" page: box</h2>
+        <p className="mt-1 text-sm text-[#6d4a36]">The box section at the bottom of the Fêtes &amp; pros page.</p>
+        <Toggle label="Show this section" value={s.events.enabled} onChange={(v) => edit((d) => void (d.events.enabled = v))} />
+        <div className={s.events.enabled ? '' : 'pointer-events-none opacity-40'}>
+          <Pair label="Title" value={s.events.title} onChange={(v) => edit((d) => void (d.events.title = v))} />
+          <Pair label="Text" value={s.events.text} onChange={(v) => edit((d) => void (d.events.text = v))} area />
+          <PhotoList label="Photos" hint="With more than one, visitors can swipe." list={s.events.photos} pw={pw} onChange={(l) => edit((d) => void (d.events.photos = l))} />
+        </div>
       </div>
 
       <div className={card}>

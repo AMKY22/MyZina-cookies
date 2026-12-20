@@ -1,9 +1,14 @@
 import { UI, type L } from './i18n'
-import { EMAIL, PHONE } from './data'
+import { EMAIL, PHONE, PRODUCTS } from './data'
 
 export type SocialLink = { id: string; label: string; icon: string; iconUrl: string; url: string; enabled: boolean }
-export type BoxSettings = { enabled: boolean; onHome: boolean; onProduct: boolean; image: string; title: L; text: L }
-export type CartonPhoto = { enabled: boolean; image: string }
+export type Photo = { enabled: boolean; image: string }
+// Everything that can be changed for one cookie: its photos, and its own box.
+export type ProductMedia = {
+  photos: Photo[]
+  box: { enabled: boolean; onHome: boolean; title: L; text: L; photos: Photo[] }
+}
+export const MAX_PHOTOS = 12
 export type Settings = {
   phone: string
   email: string
@@ -11,8 +16,9 @@ export type Settings = {
   heroSub: L
   priceNote: L
   social: SocialLink[]
-  box: BoxSettings
-  cartons: CartonPhoto[]
+  items: Record<string, ProductMedia>
+  // The box shown on the "Fêtes & pros" page.
+  events: { enabled: boolean; title: L; text: L; photos: Photo[] }
 }
 
 // Icons the CMS can pick from (24x24 stroke paths). "custom" uses an image URL instead.
@@ -28,6 +34,25 @@ export const ICONS: Record<string, { label: string; d: string }> = {
   link: { label: 'Generic link', d: 'M10 13a5 5 0 0 0 7.500.5l3-3a5 5 0 0 0-7.100-7.100l-1.700 1.700M14 11a5 5 0 0 0-7.500-.5l-3 3a5 5 0 0 0 7.100 7.100l1.700-1.700' },
 }
 
+const OLD_CARTONS = [
+  'https://assets-2-prod.whop.com/public/uploads/2026-12-20/c09e0df9-7c52-4e05-957b-65e420089c79/image.webp',
+  'https://assets-2-prod.whop.com/public/uploads/2026-12-20/b23d204a-1ad3-4813-8eeb-982a6938e504/image.webp',
+  'https://assets-2-prod.whop.com/public/uploads/2026-12-20/4c08a013-f8f3-4059-8e17-0673a67a7005/image.webp',
+]
+
+function defaultMedia(name: L): ProductMedia {
+  return {
+    photos: [],
+    box: {
+      enabled: true,
+      onHome: true,
+      title: name,
+      text: { fr: `${UI.boxTitle.fr} - ${UI.boxSub.fr}`, ar: `${UI.boxTitle.ar} - ${UI.boxSub.ar}` },
+      photos: ['/photos/box-30.webp', ...OLD_CARTONS].map((image) => ({ enabled: true, image })),
+    },
+  }
+}
+
 export const DEFAULTS: Settings = {
   phone: PHONE,
   email: EMAIL,
@@ -39,20 +64,8 @@ export const DEFAULTS: Settings = {
     { id: 'tiktok', label: 'TikTok', icon: 'tiktok', iconUrl: '', url: 'https://www.tiktok.com/@myzinacookies', enabled: true },
     { id: 'facebook', label: 'Facebook', icon: 'facebook', iconUrl: '', url: '', enabled: false },
   ],
-  box: {
-    enabled: true,
-    onHome: true,
-    onProduct: false,
-    image: '/photos/box-30.webp',
-    title: UI.boxTitle,
-    text: UI.boxSub,
-  },
-  // The 3 carton photos shown on the product pages when the 30-cookie box is chosen.
-  cartons: [
-    { enabled: true, image: 'https://assets-2-prod.whop.com/public/uploads/2026-12-20/c09e0df9-7c52-4e05-957b-65e420089c79/image.webp' },
-    { enabled: true, image: 'https://assets-2-prod.whop.com/public/uploads/2026-12-20/b23d204a-1ad3-4813-8eeb-982a6938e504/image.webp' },
-    { enabled: true, image: 'https://assets-2-prod.whop.com/public/uploads/2026-12-20/4c08a013-f8f3-4059-8e17-0673a67a7005/image.webp' },
-  ],
+  items: Object.fromEntries(PRODUCTS.map((p) => [p.slug, defaultMedia(p.name)])),
+  events: { enabled: true, title: UI.boxTitle, text: UI.boxSub, photos: [{ enabled: true, image: '/photos/box-30.webp' }] },
 }
 
 const str = (v: unknown, d: string, max = 300) => (typeof v === 'string' ? v.slice(0, max) : d)
@@ -80,7 +93,40 @@ export function sanitize(raw: unknown): Settings {
         enabled: bool(x?.enabled, true),
       }))
     : DEFAULTS.social
-  const b = r.box ?? {}
+  // Settings saved before each cookie had its own box: keep the old photo and text as the starting point.
+  const old = r.items ? null : r.box
+  const photos = (v: any, d: Photo[]): Photo[] =>
+    Array.isArray(v)
+      ? v.slice(0, MAX_PHOTOS).map((x: any) => ({ enabled: bool(x?.enabled, true), image: safeImg(x?.image, '') })).filter((x) => x.image)
+      : d
+  const items: Record<string, ProductMedia> = {}
+  for (const p of PRODUCTS) {
+    const d = defaultMedia(p.name)
+    const it = r.items?.[p.slug] ?? {}
+    const bx = it.box ?? {}
+    if (old) {
+      if (old.image) d.box.photos[0] = { enabled: true, image: safeImg(old.image, d.box.photos[0].image) }
+      if (old.text?.fr || old.text?.ar) d.box.text = lstr(old.text, d.box.text, 400)
+      if (Array.isArray(r.cartons)) {
+        const extra = r.cartons.filter((c: any) => c?.enabled !== false && safeImg(c?.image, '')).map((c: any) => ({ enabled: true, image: safeImg(c.image, '') }))
+        d.box.photos = [d.box.photos[0], ...extra]
+      }
+      if (old.enabled === false) {
+        d.box.enabled = false
+        d.box.onHome = false
+      }
+    }
+    items[p.slug] = {
+      photos: photos(it.photos, d.photos),
+      box: {
+        enabled: bool(bx.enabled, d.box.enabled),
+        onHome: bool(bx.onHome, d.box.onHome),
+        title: lstr(bx.title, d.box.title, 120),
+        text: lstr(bx.text, d.box.text, 400),
+        photos: photos(bx.photos, d.box.photos),
+      },
+    }
+  }
   return {
     phone: str(r.phone, DEFAULTS.phone, 40),
     email: str(r.email, DEFAULTS.email, 120),
@@ -88,17 +134,12 @@ export function sanitize(raw: unknown): Settings {
     heroSub: lstr(r.heroSub, DEFAULTS.heroSub),
     priceNote: lstr(r.priceNote, DEFAULTS.priceNote),
     social,
-    box: {
-      enabled: bool(b.enabled, DEFAULTS.box.enabled),
-      onHome: bool(b.onHome, DEFAULTS.box.onHome),
-      onProduct: bool(b.onProduct, DEFAULTS.box.onProduct),
-      image: safeImg(b.image, DEFAULTS.box.image),
-      title: lstr(b.title, DEFAULTS.box.title, 120),
-      text: lstr(b.text, DEFAULTS.box.text, 400),
+    items,
+    events: {
+      enabled: bool(r.events?.enabled, DEFAULTS.events.enabled),
+      title: lstr(r.events?.title, DEFAULTS.events.title, 120),
+      text: lstr(r.events?.text, DEFAULTS.events.text, 400),
+      photos: photos(r.events?.photos, DEFAULTS.events.photos),
     },
-    cartons: DEFAULTS.cartons.map((d, i) => ({
-      enabled: bool(r.cartons?.[i]?.enabled, d.enabled),
-      image: safeImg(r.cartons?.[i]?.image, d.image),
-    })),
   }
 }

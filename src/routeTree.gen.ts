@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as OccasionsRouteImport } from './routes/occasions'
+import { Route as ApiUploadRouteImport } from './routes/api/upload'
 import { Route as CollectionsCookiesRouteImport } from './routes/collections/cookies'
+import { Route as MediaSplatRouteImport } from './routes/media/$'
 import { Route as PoliciesSlugRouteImport } from './routes/policies/$slug'
 import { Route as ProductsSlugRouteImport } from './routes/products/$slug'
 
@@ -37,9 +39,19 @@ const OccasionsRoute = OccasionsRouteImport.update({
   path: '/occasions',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiUploadRoute = ApiUploadRouteImport.update({
+  id: '/api/upload',
+  path: '/api/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CollectionsCookiesRoute = CollectionsCookiesRouteImport.update({
   id: '/collections/cookies',
   path: '/collections/cookies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MediaSplatRoute = MediaSplatRouteImport.update({
+  id: '/media/$',
+  path: '/media/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PoliciesSlugRoute = PoliciesSlugRouteImport.update({
@@ -58,7 +70,9 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/contact': typeof ContactRoute
   '/occasions': typeof OccasionsRoute
+  '/api/upload': typeof ApiUploadRoute
   '/collections/cookies': typeof CollectionsCookiesRoute
+  '/media/$': typeof MediaSplatRoute
   '/policies/$slug': typeof PoliciesSlugRoute
   '/products/$slug': typeof ProductsSlugRoute
 }
@@ -67,7 +81,9 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/contact': typeof ContactRoute
   '/occasions': typeof OccasionsRoute
+  '/api/upload': typeof ApiUploadRoute
   '/collections/cookies': typeof CollectionsCookiesRoute
+  '/media/$': typeof MediaSplatRoute
   '/policies/$slug': typeof PoliciesSlugRoute
   '/products/$slug': typeof ProductsSlugRoute
 }
@@ -77,7 +93,9 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/contact': typeof ContactRoute
   '/occasions': typeof OccasionsRoute
+  '/api/upload': typeof ApiUploadRoute
   '/collections/cookies': typeof CollectionsCookiesRoute
+  '/media/$': typeof MediaSplatRoute
   '/policies/$slug': typeof PoliciesSlugRoute
   '/products/$slug': typeof ProductsSlugRoute
 }
@@ -88,7 +106,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/contact'
     | '/occasions'
+    | '/api/upload'
     | '/collections/cookies'
+    | '/media/$'
     | '/policies/$slug'
     | '/products/$slug'
   fileRoutesByTo: FileRoutesByTo
@@ -97,7 +117,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/contact'
     | '/occasions'
+    | '/api/upload'
     | '/collections/cookies'
+    | '/media/$'
     | '/policies/$slug'
     | '/products/$slug'
   id:
@@ -106,7 +128,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/contact'
     | '/occasions'
+    | '/api/upload'
     | '/collections/cookies'
+    | '/media/$'
     | '/policies/$slug'
     | '/products/$slug'
   fileRoutesById: FileRoutesById
@@ -116,7 +140,9 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   ContactRoute: typeof ContactRoute
   OccasionsRoute: typeof OccasionsRoute
+  ApiUploadRoute: typeof ApiUploadRoute
   CollectionsCookiesRoute: typeof CollectionsCookiesRoute
+  MediaSplatRoute: typeof MediaSplatRoute
   PoliciesSlugRoute: typeof PoliciesSlugRoute
   ProductsSlugRoute: typeof ProductsSlugRoute
 }
@@ -151,11 +177,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OccasionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/upload': {
+      id: '/api/upload'
+      path: '/api/upload'
+      fullPath: '/api/upload'
+      preLoaderRoute: typeof ApiUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/collections/cookies': {
       id: '/collections/cookies'
       path: '/collections/cookies'
       fullPath: '/collections/cookies'
       preLoaderRoute: typeof CollectionsCookiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/media/$': {
+      id: '/media/$'
+      path: '/media/$'
+      fullPath: '/media/$'
+      preLoaderRoute: typeof MediaSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/policies/$slug': {
@@ -180,7 +220,9 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   ContactRoute: ContactRoute,
   OccasionsRoute: OccasionsRoute,
+  ApiUploadRoute: ApiUploadRoute,
   CollectionsCookiesRoute: CollectionsCookiesRoute,
+  MediaSplatRoute: MediaSplatRoute,
   PoliciesSlugRoute: PoliciesSlugRoute,
   ProductsSlugRoute: ProductsSlugRoute,
 }

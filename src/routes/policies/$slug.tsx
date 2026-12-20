@@ -3,11 +3,11 @@ import { UI, tr, useLang } from '../../i18n'
 
 export const Route = createFileRoute('/policies/$slug')({
   loader: ({ params }) => {
-    if (params.slug !== 'shipping-policy' && params.slug !== 'refund-policy') throw notFound()
+    if (!['shipping-policy', 'refund-policy', 'privacy-policy'].includes(params.slug)) throw notFound()
     return params.slug
   },
   head: ({ loaderData }) => ({
-    meta: [{ title: `${loaderData === 'shipping-policy' ? 'Livraison' : 'Retours'} | MyZina` }],
+    meta: [{ title: `${loaderData === 'shipping-policy' ? 'Livraison' : loaderData === 'privacy-policy' ? 'Confidentialité' : 'Retours'} | MyZina` }],
   }),
   component: Page,
 })
@@ -16,11 +16,14 @@ function Page() {
   const slug = Route.useLoaderData()
   const { lang } = useLang()
   const ship = slug === 'shipping-policy'
+  const priv = slug === 'privacy-policy'
+  const title = priv ? UI.privTitle : ship ? UI.shipTitle : UI.retTitle
+  const text = priv ? UI.privText : ship ? UI.shipText : UI.retText
   return (
     <section className="mx-auto min-h-[60vh] max-w-[640px] px-5 py-16">
-      <h1 className="font-display text-4xl font-semibold">{tr(ship ? UI.shipTitle : UI.retTitle, lang)}</h1>
+      <h1 className="font-display text-4xl font-semibold">{tr(title, lang)}</h1>
       <div className="mt-6 space-y-4 text-[#6d4a36]">
-        {(ship ? UI.shipText : UI.retText)[lang].map((t) => (
+        {text[lang].map((t) => (
           <p key={t}>{t}</p>
         ))}
       </div>

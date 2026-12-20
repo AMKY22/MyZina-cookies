@@ -117,6 +117,7 @@ export function Footer() {
           <Link to="/contact">{tr(UI.order, lang)}</Link>
           <Link to="/policies/$slug" params={{ slug: 'shipping-policy' }}>{tr(UI.delivery, lang)}</Link>
           <Link to="/policies/$slug" params={{ slug: 'refund-policy' }}>{tr(UI.returns, lang)}</Link>
+          <Link to="/policies/$slug" params={{ slug: 'privacy-policy' }}>{tr(UI.privacy, lang)}</Link>
         </nav>
         <p className="pb-14 text-xs opacity-50 sm:pb-0">© 2026 MyZina. {tr(UI.rights, lang)}</p>
       </div>
