@@ -1,0 +1,125 @@
+import { createContext, useContext, useEffect, useState } from 'react'
+
+export type Lang = 'fr' | 'ar'
+export type L = { fr: string; ar: string }
+
+const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({
+  lang: 'fr',
+  setLang: () => {},
+})
+
+export function LangProvider({ children }: { children: React.ReactNode }) {
+  const [lang, setLangState] = useState<Lang>('fr')
+  useEffect(() => {
+    const saved = localStorage.getItem('myzina-lang')
+    if (saved === 'ar' || saved === 'fr') setLangState(saved)
+  }, [])
+  useEffect(() => {
+    document.documentElement.lang = lang
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
+  }, [lang])
+  const setLang = (l: Lang) => {
+    setLangState(l)
+    localStorage.setItem('myzina-lang', l)
+  }
+  return <Ctx.Provider value={{ lang, setLang }}>{children}</Ctx.Provider>
+}
+
+export const useLang = () => useContext(Ctx)
+
+export const tr = (l: L, lang: Lang) => l[lang]
+
+export const UI = {
+  home: { fr: 'Accueil', ar: 'الرئيسية' },
+  cookies: { fr: 'Nos cookies', ar: 'كوكيزنا' },
+  events: { fr: 'Fêtes & pros', ar: 'المناسبات والمحترفون' },
+  order: { fr: 'Commander', ar: 'اطلب الآن' },
+  contactUs: { fr: 'Nous contacter', ar: 'تواصل معنا' },
+  tagline: { fr: 'Cookies fourrés au chocolat', ar: 'كوكيز محشي بالشوكولاتة' },
+  heroTitle: { fr: 'Le plaisir commence dès la première bouchée.', ar: 'المتعة تبدأ من اللقمة الأولى.' },
+  heroSub: { fr: 'Cookies fourrés au chocolat.', ar: 'كوكيز محشي بالشوكولاتة.' },
+  discover: { fr: 'Nos cookies', ar: 'كوكيزنا' },
+  ourCookies: { fr: 'Nos cookies', ar: 'كوكيزنا' },
+  priceNote: { fr: 'Le tarif se confirme à la commande.', ar: 'يتم تأكيد السعر عند الطلب.' },
+  occasionsTitle: { fr: 'Pour toutes vos occasions', ar: 'لكل مناسباتكم' },
+  cards: {
+    fr: [
+      ['Fêtes & événements', 'Une boîte à poser au milieu de la table.', 'Commander', 'Fête / événement'],
+      ['Commerces', 'Un cookie gourmand pour vos clients.', 'Nous contacter', 'Supérette / commerce'],
+      ['Grossistes', 'Décrivez le volume, on vous répond.', 'Demander une offre', 'Grossiste'],
+    ],
+    ar: [
+      ['الحفلات والمناسبات', 'علبة توضع في وسط المائدة.', 'اطلب الآن', 'Fête / événement'],
+      ['المتاجر', 'كوكيز شهي لزبائنكم.', 'تواصل معنا', 'Supérette / commerce'],
+      ['تجار الجملة', 'حدد الكمية وسنرد عليك.', 'اطلب عرضاً', 'Grossiste'],
+    ],
+  },
+  faqTitle: { fr: 'Questions', ar: 'أسئلة' },
+  faq: {
+    fr: [
+      ['Vous livrez où ?', 'Indiquez votre adresse et votre wilaya dans le formulaire. On vous confirme la livraison.'],
+      ['Pourquoi pas de prix ?', 'Le tarif dépend du format et de la quantité. On vous le confirme à la commande.'],
+      ['Y a-t-il des conservateurs ou des additifs ?', 'Sans additifs ajoutés ni colorants. Des cookies artisanaux et délicieux.'],
+    ],
+    ar: [
+      ['أين توصلون؟', 'اكتب عنوانك وولايتك في النموذج وسنؤكد لك التوصيل.'],
+      ['لماذا لا يوجد سعر؟', 'السعر يعتمد على الحجم والكمية. نؤكده لك عند الطلب.'],
+      ['هل يحتوي على مواد حافظة أو إضافات؟', 'بدون إضافات ولا ملونات. كوكيز حرفية ولذيذة.'],
+    ],
+  },
+  hungry: { fr: 'Une petite faim ?', ar: 'تشعر بالجوع؟' },
+  orderNow: { fr: 'Commander', ar: 'اطلب الآن' },
+  delivery: { fr: 'Livraison', ar: 'التوصيل' },
+  returns: { fr: 'Retours', ar: 'الإرجاع' },
+  rights: { fr: 'Tous droits réservés.', ar: 'جميع الحقوق محفوظة.' },
+  addressLines: {
+    fr: ['Sarl Myzina Home', '14 Route des Roses, Vieux Ain Naadja, Djasr Kasentina, Alger'],
+    ar: ['Sarl Myzina Home', '14 طريق الورود، عين النعجة القديمة، جسر قسنطينة، الجزائر'],
+  },
+  chooseFormat: { fr: 'Format', ar: 'الحجم' },
+  formats: {
+    fr: ['À l’unité', 'Quantité souhaitée', 'Carton de 30 pièces'],
+    ar: ['بالوحدة', 'الكمية المطلوبة', 'كرتون 30 قطعة'],
+  },
+  guarantee: {
+    fr: "Pas généreux ? On remplace ou on rembourse.",
+    ar: 'غير سخي؟ نبدّل أو نعيد المال.',
+  },
+  eventsTitle: { fr: 'Fêtes & pros', ar: 'المناسبات والمحترفون' },
+  eventsSub: { fr: 'Décrivez votre commande, on vous répond avec le tarif.', ar: 'صف طلبك وسنرد عليك بالسعر.' },
+  orderTitle: { fr: 'Commander', ar: 'اطلب' },
+  orderSub: { fr: 'Dites-nous le cookie, la quantité et la wilaya. On vous répond avec le tarif.', ar: 'أخبرنا بنوع الكوكيز والكمية والولاية وسنرد عليك بالسعر.' },
+  callUs: { fr: 'Appelez-nous', ar: 'اتصل بنا' },
+  writeUs: { fr: 'Écrivez-nous', ar: 'راسلنا' },
+  workshop: { fr: 'Atelier', ar: 'الورشة' },
+  describe: { fr: 'Ou remplissez le formulaire.', ar: 'أو املأ النموذج.' },
+  fName: { fr: 'Nom et prénom', ar: 'الاسم الكامل' },
+  fPhone: { fr: 'Téléphone', ar: 'الهاتف' },
+  fEmail: { fr: 'Email', ar: 'البريد الإلكتروني' },
+  fWho: { fr: 'Vous êtes', ar: 'أنت' },
+  fProduct: { fr: 'Produit souhaité', ar: 'المنتج المطلوب' },
+  fQty: { fr: 'Quantité', ar: 'الكمية' },
+  fAddr: { fr: 'Adresse / Wilaya', ar: 'العنوان / الولاية' },
+  fMsg: { fr: 'Message', ar: 'رسالة' },
+  fSend: { fr: 'Envoyer ma commande', ar: 'إرسال طلبي' },
+  who: {
+    fr: ['Particulier', 'Fête / événement', 'Supérette / commerce', 'Grossiste'],
+    ar: ['فرد', 'حفلة / مناسبة', 'متجر / سوبرماركت', 'تاجر جملة'],
+  },
+  all: { fr: 'Tous nos cookies', ar: 'كل أنواع الكوكيز' },
+  shipTitle: { fr: 'Livraison', ar: 'التوصيل' },
+  shipText: {
+    fr: ['Les cookies MyZina sont des produits frais. Indiquez votre adresse et votre wilaya dans le formulaire de commande. On vous confirme ensuite la livraison.'],
+    ar: ['كوكيز MyZina منتجات طازجة. اكتب عنوانك وولايتك في نموذج الطلب وسنؤكد لك التوصيل بعد ذلك.'],
+  },
+  retTitle: { fr: 'Retours', ar: 'الإرجاع' },
+  retText: {
+    fr: ["Si le cookie n'est pas généreux à l'arrivée, écrivez-nous. On le remplace ou on rembourse."],
+    ar: ['إذا لم يكن الكوكيز سخياً عند الوصول، راسلنا. نبدله أو نعيد لك المال.'],
+  },
+  boxTitle: { fr: 'Carton de 30 pièces', ar: 'كرتون 30 قطعة' },
+  boxSub: { fr: 'Cookies emballés individuellement, 50g chacun.', ar: 'كوكيز معبأ بشكل فردي، 50غ للقطعة.' },
+  sent: { fr: 'Merci ! Votre commande est envoyée. On vous répond avec le tarif.', ar: 'شكراً! تم إرسال طلبك. سنرد عليك بالسعر.' },
+  sendErr: { fr: 'Envoi impossible. Réessayez ou appelez-nous.', ar: 'تعذر الإرسال. حاول مرة أخرى أو اتصل بنا.' },
+  callNow: { fr: 'Appeler', ar: 'اتصل' },
+} satisfies Record<string, any>
