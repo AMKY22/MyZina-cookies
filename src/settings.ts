@@ -8,7 +8,8 @@ export type Badge = { enabled: boolean; text: L; bg: string; color: string }
 export type Zone = { name: string; price: number }
 export type ProductMedia = {
   price: number // one cookie, in DA
-  cartonPrice: number // carton of 30, in DA
+  cartonPrice: number // carton of 30, in DA (0 = 30 x the cookie price)
+  showCartonPrice: boolean // only hides the carton price on the site, orders are still priced
   discount: { enabled: boolean; percent: number } // taken off at checkout, the shown price does not change
   badge: Badge
   photos: Photo[]
@@ -55,6 +56,7 @@ function defaultMedia(p: Product): ProductMedia {
   return {
     price,
     cartonPrice: price * 30,
+    showCartonPrice: true,
     discount: { enabled: false, percent: 6 },
     badge: { enabled: false, text: { fr: '', ar: '' }, bg: '#e3a94a', color: '#1e0c07' },
     photos: [],
@@ -156,6 +158,7 @@ export function sanitize(raw: unknown): Settings {
     items[p.slug] = {
       price: num(it.price, d.price),
       cartonPrice: num(it.cartonPrice, d.cartonPrice),
+      showCartonPrice: bool(it.showCartonPrice, d.showCartonPrice),
       discount: { enabled: bool(dc.enabled, d.discount.enabled), percent: pct(dc.percent, d.discount.percent) },
       badge: { enabled: bool(bd.enabled, d.badge.enabled), text: lstr(bd.text, d.badge.text, 24), bg: hex(bd.bg, d.badge.bg), color: hex(bd.color, d.badge.color) },
       photos: photos(it.photos, d.photos),

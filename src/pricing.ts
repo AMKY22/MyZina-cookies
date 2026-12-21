@@ -16,12 +16,15 @@ export function badgeOf(it: ProductMedia | undefined, lang: keyof L): { text: st
   return text ? { text, bg: it.badge.bg, color: it.badge.color } : null
 }
 
+/** Carton price in use: the one typed in, or 30 cookies at the cookie price when it is empty or 0. */
+export const cartonPriceOf = (it: ProductMedia) => (it.cartonPrice > 0 ? it.cartonPrice : it.price * CARTON)
+
 /** Price of `qty` cookies: full cartons at the carton price, the rest at the unit price. */
 export function productTotal(it: ProductMedia, qty: number) {
   const q = Math.max(0, Math.floor(qty))
   const cartons = Math.floor(q / CARTON)
   const rest = q % CARTON
-  const subtotal = cartons * it.cartonPrice + rest * it.price
+  const subtotal = cartons * cartonPriceOf(it) + rest * it.price
   const discount = it.discount.enabled ? Math.round((subtotal * it.discount.percent) / 100) : 0
   return { subtotal, discount, after: subtotal - discount }
 }

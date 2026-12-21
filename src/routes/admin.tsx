@@ -328,8 +328,10 @@ function Admin() {
               <h3 className="font-display text-xl font-semibold">Prices and discount</h3>
               <div className="grid gap-x-4 sm:grid-cols-2">
                 <NumField label="Price of one cookie (DA)" value={it.price} onChange={(v) => edit((d) => void (d.items[p.slug].price = v))} />
-                <NumField label="Price of the carton of 30 (DA)" value={it.cartonPrice} onChange={(v) => edit((d) => void (d.items[p.slug].cartonPrice = v))} hint="Normal price would be 30 x the cookie price." />
+                <NumField label="Price of the carton of 30 (DA)" value={it.cartonPrice} onChange={(v) => edit((d) => void (d.items[p.slug].cartonPrice = v))} hint="Leave 0 to use 30 x the cookie price." />
               </div>
+              <Toggle label="Show the carton price on the website (box cards and carton format)" value={it.showCartonPrice} onChange={(v) => edit((d) => void (d.items[p.slug].showCartonPrice = v))} />
+              <p className="text-xs text-[#6d4a36]">Unticking only hides the price. Orders are still priced correctly in the order summary.</p>
               <Toggle label="Discount at checkout (the price shown on the site does not change)" value={it.discount.enabled} onChange={(v) => edit((d) => void (d.items[p.slug].discount.enabled = v))} />
               <NumField label="Discount (%)" step={0.5} value={it.discount.percent} onChange={(v) => edit((d) => void (d.items[p.slug].discount.percent = v))} hint="Taken off this cookie (and its carton) in the order summary. A '-6%' badge shows automatically while the discount is on." />
 

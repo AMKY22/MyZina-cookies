@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { PRODUCTS, type Product } from '../data'
 import { Gallery } from './Gallery'
-import { badgeOf, da } from '../pricing'
+import { badgeOf, cartonPriceOf, da } from '../pricing'
 import { UI, tr, useLang } from '../i18n'
 import { useSettings } from '../useSettings'
 
@@ -73,7 +73,7 @@ export function BoxSection({ p }: { p: Product }) {
           <Badge p={p} className="mb-3" />
           <h2 className="font-display text-4xl font-semibold md:text-5xl">{tr(box.title, lang)}</h2>
           <p className="mt-4 text-lg text-[#6d4a36]">{tr(box.text, lang)}</p>
-          {it.cartonPrice > 0 && <p className="mt-4 text-2xl font-semibold">{da(it.cartonPrice, lang)}</p>}
+          {it.showCartonPrice && cartonPriceOf(it) > 0 && <p className="mt-4 text-2xl font-semibold">{da(cartonPriceOf(it), lang)}</p>}
           <Link to="/contact" search={{ produit: p.formName, quantite: '30' }} className="mt-8 inline-block rounded-full bg-[#2b110a] px-7 py-4 text-sm font-semibold text-[#fff8ec] transition hover:bg-[#4a2114]">
             {tr(UI.order, lang)}
           </Link>
@@ -105,7 +105,7 @@ export function HomeBoxes() {
                   <div><Badge p={p} className="mb-2" /></div>
                   <h3 className="font-display text-2xl font-semibold">{tr(box.title, lang)}</h3>
                   <p className="mt-2 flex-1 text-sm text-[#6d4a36]">{tr(box.text, lang)}</p>
-                  {it.cartonPrice > 0 && <p className="mt-3 text-xl font-semibold">{da(it.cartonPrice, lang)}</p>}
+                  {it.showCartonPrice && cartonPriceOf(it) > 0 && <p className="mt-3 text-xl font-semibold">{da(cartonPriceOf(it), lang)}</p>}
                   <div className="mt-5 flex flex-wrap items-center gap-4">
                     <Link to="/contact" search={{ produit: p.formName, quantite: '30' }} className="rounded-full bg-[#2b110a] px-6 py-3 text-sm font-semibold text-[#fff8ec] transition hover:bg-[#4a2114]">
                       {tr(UI.order, lang)}

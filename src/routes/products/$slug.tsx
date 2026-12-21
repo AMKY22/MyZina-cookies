@@ -4,7 +4,7 @@ import { Gallery } from '../../components/Gallery'
 import { PRODUCTS } from '../../data'
 import { UI, tr, useLang } from '../../i18n'
 import { BoxSection, Badge } from '../../components/ui'
-import { da } from '../../pricing'
+import { cartonPriceOf, da } from '../../pricing'
 import { useSettings } from '../../useSettings'
 
 export const Route = createFileRoute('/products/$slug')({
@@ -55,12 +55,12 @@ function Page() {
             </button>
           ))}
         </div>
-        {it && (fmt === 2 ? it.cartonPrice : it.price) > 0 ? (
+        {it && (fmt === 2 ? it.showCartonPrice && cartonPriceOf(it) > 0 : it.price > 0) ? (
           <p className="mt-5 text-3xl font-semibold text-[#1e0c07]">
-            {da(fmt === 2 ? it.cartonPrice : it.price, lang)}{' '}
+            {da(fmt === 2 ? cartonPriceOf(it) : it.price, lang)}{' '}
             <span className="text-base font-normal text-[#6d4a36]">/ {tr(fmt === 2 ? UI.perCarton : UI.perPiece, lang)}</span>
           </p>
-        ) : (
+        ) : fmt === 2 ? null : (
           <p className="mt-4 text-sm text-[#6d4a36]">{tr(priceNote, lang)}</p>
         )}
         <Link
