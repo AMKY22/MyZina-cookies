@@ -323,6 +323,7 @@ function Admin() {
         return (
           <div key={p.slug} className={card}>
             <h2 className={h2}>{tr(p.name, 'fr')}</h2>
+            <ImageField label="Photo in the order form (next to the cookie name)" value={it.orderPhoto} pw={pw} onChange={(v) => edit((d) => void (d.items[p.slug].orderPhoto = v))} />
 
             <div className="mt-4 rounded-2xl bg-white/60 p-4">
               <h3 className="font-display text-xl font-semibold">Prices and discount</h3>
@@ -380,7 +381,8 @@ function Admin() {
       })}
 
       <div className={card}>
-        <h2 className={h2}>Delivery</h2>
+        <h2 className={h2}>Orders and delivery</h2>
+        <NumField label="Minimum number of cookies per order" value={s.minOrder} onChange={(v) => edit((d) => void (d.minOrder = v))} hint="Counted over all cookies together. Visitors can't send an order below it." />
         <NumField label="Free delivery from (DA)" value={s.delivery.freeFrom} onChange={(v) => edit((d) => void (d.delivery.freeFrom = v))} hint="Counted after discounts. 0 = delivery is never free." />
         <p className="mt-5 text-sm font-semibold">Delivery zones</p>
         <p className="text-xs text-[#6d4a36]">Customers choose one when they order. An "other city / wilaya, price to confirm" choice is always added at the end.</p>

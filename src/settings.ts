@@ -7,6 +7,7 @@ export type Photo = { enabled: boolean; image: string }
 export type Badge = { enabled: boolean; text: L; bg: string; color: string }
 export type Zone = { name: string; price: number }
 export type ProductMedia = {
+  orderPhoto: string // small photo next to the cookie in the order form
   price: number // one cookie, in DA
   cartonPrice: number // carton of 30, in DA (0 = 30 x the cookie price)
   showCartonPrice: boolean // only hides the carton price on the site, orders are still priced
@@ -24,6 +25,7 @@ export type Settings = {
   priceNote: L
   social: SocialLink[]
   items: Record<string, ProductMedia>
+  minOrder: number // fewest cookies in one order
   delivery: { freeFrom: number; zones: Zone[] } // freeFrom: 0 = never free
   // The box shown on the "Fêtes & pros" page.
   events: { enabled: boolean; title: L; text: L; photos: Photo[] }
@@ -54,6 +56,7 @@ function defaultMedia(p: Product): ProductMedia {
   const name = p.name
   const price = DEFAULT_PRICES[p.slug] ?? 0
   return {
+    orderPhoto: p.image,
     price,
     cartonPrice: price * 30,
     showCartonPrice: true,
@@ -82,6 +85,7 @@ export const DEFAULTS: Settings = {
     { id: 'facebook', label: 'Facebook', icon: 'facebook', iconUrl: '', url: '', enabled: false },
   ],
   items: Object.fromEntries(PRODUCTS.map((p) => [p.slug, defaultMedia(p)])),
+  minOrder: 10,
   delivery: {
     freeFrom: 0,
     zones: [
@@ -156,6 +160,7 @@ export function sanitize(raw: unknown): Settings {
     const dc = it.discount ?? {}
     const bd = it.badge ?? {}
     items[p.slug] = {
+      orderPhoto: safeImg(it.orderPhoto, d.orderPhoto),
       price: num(it.price, d.price),
       cartonPrice: num(it.cartonPrice, d.cartonPrice),
       showCartonPrice: bool(it.showCartonPrice, d.showCartonPrice),
@@ -179,6 +184,7 @@ export function sanitize(raw: unknown): Settings {
     priceNote: lstr(r.priceNote, DEFAULTS.priceNote),
     social,
     items,
+    minOrder: Math.max(1, num(r.minOrder, DEFAULTS.minOrder, 1000)),
     delivery: {
       freeFrom: num(r.delivery?.freeFrom, DEFAULTS.delivery.freeFrom),
       zones: Array.isArray(r.delivery?.zones)

@@ -24,16 +24,23 @@ function Page() {
   const { phone: PHONE, email: EMAIL, items, delivery } = useSettings()
   const sp = Route.useSearch()
   const [sent, setSent] = useState(false)
-  const [product, setProduct] = useState(sp.produit ?? PRODUCTS[0].formName)
-  const [qty, setQty] = useState(sp.quantite ?? '1')
+  const { minOrder } = useSettings()
+  const first = PRODUCTS.find((x) => x.formName === sp.produit) ?? PRODUCTS[0]
+  // The cookie you came from is already chosen (at least the minimum); the others start at 0.
+  const [qtys, setQtys] = useState<Record<string, number>>(() =>
+    Object.fromEntries(PRODUCTS.map((x) => [x.slug, x === first ? Math.max(minOrder, Math.floor(Number(sp.quantite)) || minOrder) : 0])),
+  )
+  const setQty = (slug: string, v: number) => setQtys((q) => ({ ...q, [slug]: Math.max(0, Math.min(9999, Math.floor(v) || 0)) }))
   const [zone, setZone] = useState(delivery.zones.length ? '0' : 'other')
 
   // Order summary. The discount is per cookie, the delivery price depends on the zone.
-  const prod = PRODUCTS.find((x) => x.formName === product)
-  const it = prod ? items[prod.slug] : undefined
-  const n = Math.max(0, Math.floor(Number(qty) || 0))
-  const priced = it && (it.price > 0 || it.cartonPrice > 0) && n > 0
-  const t = priced ? productTotal(it, n) : null
+  const lines = PRODUCTS.map((x) => ({ p: x, it: items[x.slug], n: qtys[x.slug] ?? 0 })).filter((l) => l.n > 0)
+  const priced = lines.map((l) => ({ ...l, t: l.it && (l.it.price > 0 || l.it.cartonPrice > 0) ? productTotal(l.it, l.n) : null }))
+  const count = lines.reduce((sum, l) => sum + l.n, 0)
+  const tooFew = count < minOrder
+  const t = priced.some((l) => l.t)
+    ? priced.reduce((acc, l) => (l.t ? { subtotal: acc.subtotal + l.t.subtotal, discount: acc.discount + l.t.discount, after: acc.after + l.t.after } : acc), { subtotal: 0, discount: 0, after: 0 })
+    : null
   const z = zone === 'other' ? null : delivery.zones[Number(zone)]
   const free = t && delivery.freeFrom > 0 && t.after >= delivery.freeFrom
   const fee = z ? (free ? 0 : z.price) : null
@@ -44,11 +51,14 @@ function Page() {
   const [busy, setBusy] = useState(false)
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (tooFew) return
     const form = e.currentTarget
     setBusy(true)
     setErr(false)
     try {
       const data = new FormData(form)
+      data.append('commande', lines.map((l) => `${l.p.formName} x ${l.n}`).join('\n'))
+      data.append('nombre_total_cookies', String(count))
       if (t && total !== null) {
         data.append('zone_livraison', z ? z.name : 'Autre (tarif à confirmer)')
         data.append('sous_total_DA', String(t.subtotal))
@@ -98,13 +108,30 @@ function Page() {
             {frWho.map((w, i) => <option key={w} value={w}>{UI.who[lang][i]}</option>)}
           </select>
         </label>
-        <label className="text-sm font-semibold">{tr(UI.fProduct, lang)}
-          <select name="product" value={product} onChange={(e) => setProduct(e.target.value)} className={input}>
-            {PRODUCTS.map((p) => <option key={p.slug} value={p.formName}>{tr(p.name, lang)}</option>)}
-            <option value="Tous">{tr(UI.all, lang)}</option>
-          </select>
-        </label>
-        <label className="text-sm font-semibold">{tr(UI.fQty, lang)}<input name="qty" type="number" min={1} value={qty} onChange={(e) => setQty(e.target.value)} dir="ltr" className={input} /></label>
+        <div className="sm:col-span-2">
+          <p className="text-sm font-semibold">{tr(UI.fCookies, lang)}</p>
+          <div className="mt-2 grid gap-3">
+            {PRODUCTS.map((x) => {
+              const n = qtys[x.slug] ?? 0
+              const itx = items[x.slug]
+              return (
+                <div key={x.slug} className={`flex items-center gap-4 rounded-3xl border p-3 ${n > 0 ? 'border-[#1e0c07] bg-white' : 'border-[#d9bf98]/70 bg-white/60'}`}>
+                  <img src={itx?.orderPhoto || x.image} alt={tr(x.name, lang)} className="h-20 w-20 shrink-0 rounded-2xl bg-[#f6e9d3] object-contain" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold leading-snug">{tr(x.name, lang)}</p>
+                    {itx && itx.price > 0 && <p className="text-sm text-[#6d4a36]">{da(itx.price, lang)} / {tr(UI.perPiece, lang)}</p>}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1" dir="ltr">
+                    <button type="button" aria-label="-" onClick={() => setQty(x.slug, n - 1)} className="grid h-10 w-10 place-items-center rounded-full border border-[#1e0c07]/30 text-xl">-</button>
+                    <input type="number" min={0} inputMode="numeric" aria-label={tr(x.name, lang)} value={n} onChange={(e) => setQty(x.slug, Number(e.target.value))} className="h-10 w-16 rounded-xl border border-[#d9bf98]/70 bg-white text-center outline-none focus:border-[#1e0c07]" />
+                    <button type="button" aria-label="+" onClick={() => setQty(x.slug, n + 1)} className="grid h-10 w-10 place-items-center rounded-full border border-[#1e0c07]/30 text-xl">+</button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          {tooFew && <p className="mt-3 text-sm font-semibold text-red-700">{tr(UI.minMsg, lang).replace('{n}', String(minOrder)).replace('{c}', String(count))}</p>}
+        </div>
         <label className="text-sm font-semibold sm:col-span-2">{tr(UI.fAddr, lang)}<input name="addr" className={input} /></label>
         <label className="text-sm font-semibold sm:col-span-2">{tr(UI.fZone, lang)}
           <select value={zone} onChange={(e) => setZone(e.target.value)} className={input}>
@@ -114,15 +141,18 @@ function Page() {
         </label>
         {t && total !== null && (
           <div className="rounded-3xl bg-[#f6e9d3] p-5 text-sm sm:col-span-2">
-            <div className="flex justify-between"><span>{tr(UI.sSubtotal, lang)}</span><span dir="ltr">{da(t.subtotal, lang)}</span></div>
-            {t.discount > 0 && <div className="mt-1 flex justify-between"><span>{tr(UI.sDiscount, lang)} (-{it!.discount.percent}%)</span><span dir="ltr">-{da(t.discount, lang)}</span></div>}
+            {priced.map((l) => (
+              <div key={l.p.slug} className="mb-1 flex justify-between gap-3"><span>{l.n} x {tr(l.p.name, lang)}</span><span dir="ltr" className="shrink-0">{l.t ? da(l.t.subtotal, lang) : '-'}</span></div>
+            ))}
+            <div className="mt-2 flex justify-between border-t border-[#d9bf98] pt-2"><span>{tr(UI.sSubtotal, lang)} ({count} {tr(UI.pieces, lang)})</span><span dir="ltr">{da(t.subtotal, lang)}</span></div>
+            {t.discount > 0 && <div className="mt-1 flex justify-between"><span>{tr(UI.sDiscount, lang)}</span><span dir="ltr">-{da(t.discount, lang)}</span></div>}
             <div className="mt-1 flex justify-between"><span>{tr(UI.sDelivery, lang)}</span><span dir="ltr">{fee === null ? tr(UI.sConfirm, lang) : fee === 0 ? tr(UI.sFree, lang) : da(fee, lang)}</span></div>
             <div className="mt-3 flex justify-between border-t border-[#d9bf98] pt-3 text-base font-semibold"><span>{tr(UI.sTotal, lang)}</span><span dir="ltr">{da(total, lang)}{fee === null ? ' +' : ''}</span></div>
             <p className="mt-3 text-xs text-[#6d4a36]">{tr(UI.sNote, lang)}</p>
           </div>
         )}
         <label className="text-sm font-semibold sm:col-span-2">{tr(UI.fMsg, lang)}<textarea name="msg" rows={4} className={input} /></label>
-        <button disabled={busy} className="rounded-full bg-[#e3a94a] px-6 py-4 font-semibold text-[#1e0c07] sm:col-span-2">{tr(UI.fSend, lang)}</button>
+        <button disabled={busy || tooFew} className="rounded-full bg-[#e3a94a] px-6 py-4 font-semibold text-[#1e0c07] disabled:opacity-50 sm:col-span-2">{tr(UI.fSend, lang)}</button>
         {sent && <p className="rounded-2xl bg-[#f6e9d3] p-4 text-sm sm:col-span-2">{tr(UI.sent, lang)}</p>}
         {err && <p className="text-sm text-red-700 sm:col-span-2">{tr(UI.sendErr, lang)}</p>}
       </form>
