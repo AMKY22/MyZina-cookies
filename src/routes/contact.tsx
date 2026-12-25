@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { track } from '../analytics'
 import { UI, tr, useLang } from '../i18n'
 import { PRODUCTS } from '../data'
 import { useSettings } from '../useSettings'
@@ -49,6 +50,13 @@ function Page() {
   const a = UI.addressLines[lang]
   const [err, setErr] = useState(false)
   const [busy, setBusy] = useState(false)
+  const typed = useRef(false)
+  useEffect(() => track('begin_checkout'), [])
+  const onTyping = () => {
+    if (typed.current) return
+    typed.current = true
+    track('order_form_typing')
+  }
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (tooFew) return
@@ -72,6 +80,7 @@ function Page() {
         body: data,
       })
       if (!res.ok) throw new Error('failed')
+      track('order_sent', total === null ? {} : { value: total, currency: 'DZD' })
       form.reset()
       setSent(true)
     } catch {
@@ -99,7 +108,11 @@ function Page() {
         </div>
       </div>
       <p className="mt-10 text-[#6d4a36]">{tr(UI.describe, lang)}</p>
-      <form onSubmit={submit} className="mt-6 grid gap-5 sm:grid-cols-2">
+      <form
+        onSubmit={submit}
+        onInput={onTyping}
+        onInvalid={(e) => track('order_field_missing', { field: (e.target as HTMLInputElement).name })}
+        className="mt-6 grid gap-5 sm:grid-cols-2">
         <label className="text-sm font-semibold">{tr(UI.fName, lang)}<input required name="name" className={input} /></label>
         <label className="text-sm font-semibold">{tr(UI.fPhone, lang)}<input required name="phone" type="tel" dir="ltr" className={input} /></label>
         <label className="text-sm font-semibold">{tr(UI.fEmail, lang)}<input name="email" type="email" dir="ltr" className={input} /></label>

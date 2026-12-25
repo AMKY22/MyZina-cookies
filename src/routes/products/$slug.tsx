@@ -1,5 +1,6 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { track } from '../../analytics'
 import { Gallery } from '../../components/Gallery'
 import { PRODUCTS } from '../../data'
 import { UI, tr, useLang } from '../../i18n'
@@ -33,6 +34,9 @@ function Page() {
   const photos = (items[p.slug]?.photos ?? []).filter((x) => x.enabled && x.image).map((x) => x.image)
   const [fmt, setFmt] = useState(2)
   const formats = UI.formats[lang]
+  useEffect(() => {
+    track('view_item', { items: [{ item_id: p.slug, item_name: p.name.fr }] })
+  }, [p.slug])
   return (
     <>
     <section className="mx-auto grid max-w-[1000px] items-center gap-10 px-5 py-14 md:grid-cols-2">
@@ -66,6 +70,7 @@ function Page() {
         <Link
           to="/contact"
           search={{ produit: p.formName, quantite: ['1', '', '30'][fmt] }}
+          onClick={() => track('order_click', { item_id: p.slug })}
           className="mt-6 block rounded-full bg-[#e3a94a] px-6 py-4 text-center font-semibold text-[#1e0c07]"
         >
           {tr(UI.order, lang)}

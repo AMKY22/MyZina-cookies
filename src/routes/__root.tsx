@@ -1,4 +1,6 @@
 import { HeadContent, Scripts, Outlet, createRootRoute } from '@tanstack/react-router'
+import { useEffect } from 'react'
+import { startAnalytics, track } from '../analytics'
 import appCss from '../styles.css?url'
 import { LangProvider } from '../i18n'
 import { Header, Footer, CallBar } from '../components/Layout'
@@ -26,7 +28,19 @@ export const Route = createRootRoute({
     ],
   }),
   shellComponent: RootDocument,
-  component: () => (
+  component: Root,
+})
+
+function Root() {
+  useEffect(() => {
+    startAnalytics()
+    const onClick = (e: MouseEvent) => {
+      if ((e.target as Element).closest?.('a[href^="tel:"]')) track('call_click')
+    }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [])
+  return (
     <LangProvider>
       <Header />
       <main>
@@ -35,8 +49,8 @@ export const Route = createRootRoute({
       <Footer />
       <CallBar />
     </LangProvider>
-  ),
-})
+  )
+}
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
